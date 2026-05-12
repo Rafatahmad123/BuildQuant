@@ -1,0 +1,1297 @@
+<!DOCTYPE html>
+<html lang="en" x-data="buildQuant()">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>BuildQuant - Syrian Arab Building Code Calculator</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <style>
+        .blueprint-bg {
+            background-image: 
+                linear-gradient(0deg, transparent 24%, rgba(0, 86, 214, 0.05) 25%, rgba(0, 86, 214, 0.05) 26%, transparent 27%, transparent 74%, rgba(0, 86, 214, 0.05) 75%, rgba(0, 86, 214, 0.05) 76%, transparent 77%, transparent),
+                linear-gradient(90deg, transparent 24%, rgba(0, 86, 214, 0.05) 25%, rgba(0, 86, 214, 0.05) 26%, transparent 27%, transparent 74%, rgba(0, 86, 214, 0.05) 75%, rgba(0, 86, 214, 0.05) 76%, transparent 77%, transparent);
+            background-size: 50px 50px;
+        }
+        
+        /* Dark mode styles */
+        .dark-mode {
+            background-color: #1a202c;
+            color: #f7fafc;
+        }
+        
+        .dark-mode .blueprint-bg {
+            background-image: 
+                linear-gradient(0deg, transparent 24%, rgba(59, 130, 246, 0.05) 25%, rgba(59, 130, 246, 0.05) 26%, transparent 27%, transparent 74%, rgba(59, 130, 246, 0.05) 75%, rgba(59, 130, 246, 0.05) 76%, transparent 77%, transparent),
+                linear-gradient(90deg, transparent 24%, rgba(59, 130, 246, 0.05) 25%, rgba(59, 130, 246, 0.05) 26%, transparent 27%, transparent 74%, rgba(59, 130, 246, 0.05) 75%, rgba(59, 130, 246, 0.05) 76%, transparent 77%, transparent);
+        }
+        
+        .dark-mode .bg-white {
+            background-color: #2d3748 !important;
+            color: #f7fafc !important;
+        }
+        
+        .dark-mode .bg-gray-50 {
+            background-color: #2d3748 !important;
+        }
+        
+        .dark-mode .text-slate-900 {
+            color: #f7fafc !important;
+        }
+        
+        .dark-mode .text-gray-600 {
+            color: #cbd5e0 !important;
+        }
+        
+        .dark-mode .text-gray-700 {
+            color: #f7fafc !important;
+        }
+        
+        .dark-mode .border-gray-200 {
+            border-color: #4a5568 !important;
+        }
+        
+        .dark-mode .border-gray-300 {
+            border-color: #4a5568 !important;
+        }
+        
+        .dark .bg-white {
+            background-color: #2d3748 !important;
+            color: #e2e8f0 !important;
+        }
+        
+        .dark .bg-gray-50 {
+            background-color: #2d3748 !important;
+        }
+        
+        .dark .text-slate-900 {
+            color: #e2e8f0 !important;
+        }
+        
+        .dark .text-gray-600 {
+            color: #cbd5e0 !important;
+        }
+        
+        .dark .text-gray-700 {
+            color: #e2e8f0 !important;
+        }
+        
+        .dark .border-gray-200 {
+            border-color: #4a5568 !important;
+        }
+        
+        .dark .border-gray-300 {
+            border-color: #4a5568 !important;
+        }
+        
+        /* Print styles */
+        @media print {
+            .no-print {
+                display: none !important;
+            }
+            
+            body {
+                background: white !important;
+                color: black !important;
+            }
+            
+            .bg-white {
+                background: white !important;
+                color: black !important;
+            }
+        }
+        
+        .segmented-control {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+        }
+        
+        .segmented-control button {
+            transition: all 0.2s ease;
+        }
+        
+        .segmented-control button.active {
+            background-color: #0056D6;
+            color: white;
+        }
+        
+        @media (max-width: 768px) {
+            .sticky-cost {
+                position: sticky;
+                bottom: 0;
+                z-index: 50;
+            }
+        }
+    </style>
+</head>
+<body class="bg-gray-50 min-h-screen" x-data="buildQuant()" :class="darkMode ? 'dark-mode' : ''">
+    <!-- Header -->
+    <header class="bg-white shadow-md">
+        <div class="container mx-auto px-4 py-4">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center space-x-3">
+                    <svg class="w-8 h-8 text-blue-600" fill="currentColor" viewBox="0 0 24 24">
+                        <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5" stroke="currentColor" stroke-width="2" fill="none"/>
+                    </svg>
+                    <h1 class="text-2xl font-bold text-slate-900">BuildQuant</h1>
+                    <span class="text-sm text-gray-600 hidden md:inline">Syrian Arab Building Code Calculator</span>
+                </div>
+                
+                <!-- Dark Mode Toggle -->
+                <button 
+                    @click="darkMode = !darkMode"
+                    class="no-print p-2 rounded-lg bg-gray-100 hover:bg-gray-200 transition-colors"
+                    :title="darkMode ? 'Switch to Light Mode' : 'Switch to Dark Mode'"
+                >
+                    <svg x-show="!darkMode" class="w-6 h-6 text-gray-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/>
+                    </svg>
+                    <svg x-show="darkMode" class="w-6 h-6 text-gray-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.646-3.646 9 9 0 00-.292-12z"/>
+                    </svg>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Hero Section -->
+    <section class="blueprint-bg bg-gradient-to-br from-blue-50 to-indigo-100 py-8 px-4">
+        <div class="container mx-auto">
+            <div class="text-center mb-6">
+                <h2 class="text-3xl md:text-4xl font-bold text-slate-900 mb-4">
+                    PRECISION MATERIAL QUANTITIES BY THE SYRIAN ARAB BUILDING CODE
+                </h2>
+                <p class="text-lg text-gray-600 max-w-3xl mx-auto">
+                    Calculate exact material quantities for construction projects according to Syrian standards
+                </p>
+            </div>
+            
+            <!-- Project Name Input -->
+            <div class="max-w-md mx-auto">
+                <div class="relative">
+                    <input 
+                        type="text" 
+                        id="projectName"
+                        x-model="projectName"
+                        class="w-full px-4 py-3 text-lg border-2 border-gray-300 rounded-lg focus:border-blue-600 focus:outline-none peer"
+                        placeholder=" "
+                    >
+                    <label for="projectName" class="absolute left-4 -top-2.5 bg-white px-2 text-sm font-medium text-gray-700 peer-placeholder-shown:text-base peer-placeholder-shown:top-3.5 peer-placeholder-shown:text-gray-500 peer-focus:-top-2.5 peer-focus:text-sm peer-focus:text-blue-600 transition-all">
+                        اسم المشروع (Project Name)
+                    </label>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Main Content -->
+    <main class="container mx-auto px-4 py-8">
+        <div class="grid lg:grid-cols-2 gap-8">
+            <!-- Left Column - Inputs -->
+            <div class="space-y-6">
+                <div class="bg-white rounded-xl shadow-lg p-6">
+                    <h3 class="text-xl font-semibold text-slate-900 mb-6">معايير المشروع (Project Parameters)</h3>
+                    
+                    <!-- Wall Dimensions -->
+                    <div class="space-y-5">
+                        <div class="relative">
+                            <input 
+                                type="number" 
+                                inputmode="decimal"
+                                step="0.01"
+                                id="wallLength"
+                                x-model="wallLength"
+                                class="w-full px-4 py-3 text-lg border-2 border-gray-300 rounded-lg focus:border-blue-600 focus:outline-none peer"
+                                placeholder=" "
+                            >
+                            <label for="wallLength" class="absolute left-4 -top-2.5 bg-white px-2 text-sm font-medium text-gray-700 peer-placeholder-shown:text-base peer-placeholder-shown:top-3.5 peer-placeholder-shown:text-gray-500 peer-focus:-top-2.5 peer-focus:text-sm peer-focus:text-blue-600 transition-all">
+                                طول الجدار (Wall Length) (m)
+                            </label>
+                        </div>
+
+                        <div class="relative">
+                            <input 
+                                type="number" 
+                                inputmode="decimal"
+                                step="0.01"
+                                id="wallHeight"
+                                x-model="wallHeight"
+                                class="w-full px-4 py-3 text-lg border-2 border-gray-300 rounded-lg focus:border-blue-600 focus:outline-none peer"
+                                placeholder=" "
+                            >
+                            <label for="wallHeight" class="absolute left-4 -top-2.5 bg-white px-2 text-sm font-medium text-gray-700 peer-placeholder-shown:text-base peer-placeholder-shown:top-3.5 peer-placeholder-shown:text-gray-500 peer-focus:-top-2.5 peer-focus:text-sm peer-focus:text-blue-600 transition-all">
+                                ارتفاع الجدار (Wall Height) (m)
+                            </label>
+                        </div>
+
+                        <!-- Wall Thickness Toggle -->
+                        <div class="space-y-2">
+                            <label class="text-sm font-medium text-gray-700">السماكة (Wall Thickness)</label>
+                            <div class="segmented-control bg-gray-200 rounded-lg p-1">
+                                <button 
+                                    @click="thickness = 20"
+                                    :class="{'active': thickness === 20}"
+                                    class="py-3 px-4 rounded-md text-sm font-medium transition-all min-h-[48px]"
+                                >
+                                    20cm
+                                </button>
+                                <button 
+                                    @click="thickness = 15"
+                                    :class="{'active': thickness === 15}"
+                                    class="py-3 px-4 rounded-md text-sm font-medium transition-all min-h-[48px]"
+                                >
+                                    15cm
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Rebar Toggle -->
+                        <div class="space-y-2">
+                            <label class="text-sm font-medium text-gray-700">تسليح الربط (Reinforcement)</label>
+                            <div class="flex items-center space-x-3">
+                                <button 
+                                    @click="includeRebar = !includeRebar"
+                                    :class="includeRebar ? 'bg-blue-600' : 'bg-gray-300'"
+                                    class="relative inline-flex h-6 w-11 flex-shrink-0 cursor-pointer rounded-full transition-colors"
+                                >
+                                    <span class="sr-only">Toggle reinforcement</span>
+                                    <span 
+                                        :class="includeRebar ? 'translate-x-6' : 'translate-x-1'"
+                                        class="pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white transition-transform"
+                                    ></span>
+                                </button>
+                                <span class="text-sm text-gray-600">
+                                    إضافة تسليح ربط (Include Reinforcement)
+                                </span>
+                            </div>
+                            <div x-show="includeRebar" class="text-xs text-gray-500 mt-1">
+                                2.5kg per m² standard: <span x-text="formattedSteelWeight"></span> kg
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Material Prices -->
+                <div class="bg-white rounded-xl shadow-lg p-6">
+                    <h3 class="text-xl font-semibold text-slate-900 mb-6">أسعار المواد (Material Prices)</h3>
+                    
+                    <div class="space-y-5">
+                        <div class="relative">
+                            <input 
+                                type="number" 
+                                inputmode="decimal"
+                                step="0.01"
+                                id="blockPrice"
+                                x-model="blockPrice"
+                                class="w-full px-4 py-3 text-lg border-2 border-gray-300 rounded-lg focus:border-blue-600 focus:outline-none peer"
+                                placeholder=" "
+                            >
+                            <label for="blockPrice" class="absolute left-4 -top-2.5 bg-white px-2 text-sm font-medium text-gray-700 peer-placeholder-shown:text-base peer-placeholder-shown:top-3.5 peer-placeholder-shown:text-gray-500 peer-focus:-top-2.5 peer-focus:text-sm peer-focus:text-blue-600 transition-all">
+                                سعر البلوكة - ل.س (Block Price - SYP)
+                            </label>
+                        </div>
+
+                        <div class="relative">
+                            <input 
+                                type="number" 
+                                inputmode="decimal"
+                                step="0.01"
+                                id="cementPrice"
+                                x-model="cementPrice"
+                                class="w-full px-4 py-3 text-lg border-2 border-gray-300 rounded-lg focus:border-blue-600 focus:outline-none peer"
+                                placeholder=" "
+                            >
+                            <label for="cementPrice" class="absolute left-4 -top-2.5 bg-white px-2 text-sm font-medium text-gray-700 peer-placeholder-shown:text-base peer-placeholder-shown:top-3.5 peer-placeholder-shown:text-gray-500 peer-focus:-top-2.5 peer-focus:text-sm peer-focus:text-blue-600 transition-all">
+                                سعر الاسمنت - ل.س (Cement Price - SYP)
+                            </label>
+                        </div>
+
+                        <div class="relative">
+                            <input 
+                                type="number" 
+                                inputmode="decimal"
+                                step="0.01"
+                                id="sandPrice"
+                                x-model="sandPrice"
+                                class="w-full px-4 py-3 text-lg border-2 border-gray-300 rounded-lg focus:border-blue-600 focus:outline-none peer"
+                                placeholder=" "
+                            >
+                            <label for="sandPrice" class="absolute left-4 -top-2.5 bg-white px-2 text-sm font-medium text-gray-700 peer-placeholder-shown:text-base peer-placeholder-shown:top-3.5 peer-placeholder-shown:text-gray-500 peer-focus:-top-2.5 peer-focus:text-sm peer-focus:text-blue-600 transition-all">
+                                سعر الرمل - ل.س (Sand Price - SYP)
+                            </label>
+                        </div>
+
+                        <div class="relative">
+                            <input 
+                                type="number" 
+                                inputmode="decimal"
+                                step="1"
+                                id="exchangeRate"
+                                x-model="exchangeRate"
+                                class="w-full px-4 py-3 text-lg border-2 border-gray-300 rounded-lg focus:border-blue-600 focus:outline-none peer"
+                                placeholder=" "
+                            >
+                            <label for="exchangeRate" class="absolute left-4 -top-2.5 bg-white px-2 text-sm font-medium text-gray-700 peer-placeholder-shown:text-base peer-placeholder-shown:top-3.5 peer-placeholder-shown:text-gray-500 peer-focus:-top-2.5 peer-focus:text-sm peer-focus:text-blue-600 transition-all">
+                                سعر صرف الدولار (USD Exchange Rate)
+                            </label>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Steel Price (shown when reinforcement is enabled) -->
+                <div x-show="includeRebar" x-transition class="bg-white rounded-xl shadow-lg p-6">
+                    <div class="relative">
+                        <input 
+                            type="number" 
+                            inputmode="decimal"
+                            step="0.01"
+                            id="steelPrice"
+                            x-model="steelPrice"
+                            class="w-full px-4 py-3 text-lg border-2 border-gray-300 rounded-lg focus:border-blue-600 focus:outline-none peer"
+                            placeholder=" "
+                        >
+                        <label for="steelPrice" class="absolute left-4 -top-2.5 bg-white px-2 text-sm font-medium text-gray-700 peer-placeholder-shown:text-base peer-placeholder-shown:top-3.5 peer-placeholder-shown:text-gray-500 peer-focus:-top-2.5 peer-focus:text-sm peer-focus:text-blue-600 transition-all">
+                            سعر الحديد - ل.س (Steel Price - SYP)
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Add Wall to Project Button -->
+                <div class="bg-blue-600 hover:bg-blue-700 rounded-xl shadow-lg p-4 transition-colors">
+                    <button 
+                        @click="addWallToProject()"
+                        class="w-full flex items-center justify-center space-x-3 text-white font-medium"
+                    >
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
+                        </svg>
+                        <span>إضافة جدار للمشروع (Add Wall to Project)</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Right Column - Results -->
+            <div class="space-y-6">
+                <!-- Total Cost Card (Sticky on Mobile) -->
+                <div class="sticky-cost bg-gradient-to-r from-amber-500 to-amber-600 rounded-xl shadow-xl p-6 text-white">
+                    <h3 class="text-lg font-semibold mb-2">إجمالي تكلفة المواد (TOTAL MATERIAL COST)</h3>
+                    <div class="text-3xl md:text-4xl font-bold mb-2">
+                        $<span x-text="formattedGrandTotalUSD"></span>
+                    </div>
+                    <div class="text-lg font-medium opacity-90">
+                        <span x-text="formattedGrandTotalSYP"></span> ل.س
+                    </div>
+                    <div class="text-sm opacity-90 mt-2">
+                        وفقاً لمدونة البناء العربية السورية (Syrian Arab Building Code)
+                    </div>
+                </div>
+
+                <!-- Results Grid -->
+                <div class="grid grid-cols-2 gap-4">
+                    <!-- Blocks Card -->
+                    <div class="bg-white rounded-xl shadow-lg p-6">
+                        <div class="flex items-center justify-between mb-3">
+                            <div class="flex items-center space-x-2">
+                                <svg class="w-8 h-8 text-blue-600" fill="currentColor" viewBox="0 0 24 24">
+                                    <rect x="4" y="4" width="16" height="16" rx="2" stroke="currentColor" stroke-width="2" fill="none"/>
+                                    <rect x="6" y="6" width="12" height="12" rx="1" fill="currentColor" opacity="0.3"/>
+                                    <line x1="4" y1="12" x2="20" y2="12" stroke="currentColor" stroke-width="2"/>
+                                </svg>
+                            </div>
+                            <span class="text-xs text-gray-500 uppercase tracking-wide">البلوكات (Blocks)</span>
+                        </div>
+                        <div class="text-2xl font-bold text-slate-900">
+                            <span x-text="formattedBlocks"></span>
+                        </div>
+                        <div class="text-sm text-gray-600">وحدة (units)</div>
+                    </div>
+
+                    <!-- Mortar Card -->
+                    <div class="bg-white rounded-xl shadow-lg p-6">
+                        <div class="flex items-center justify-between mb-3">
+                            <div class="flex items-center space-x-2">
+                                <svg class="w-8 h-8 text-blue-600" fill="currentColor" viewBox="0 0 24 24">
+                                    <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2z" stroke="currentColor" stroke-width="2" fill="none"/>
+                                    <path d="M8 12h8M12 8v8" stroke="currentColor" stroke-width="2"/>
+                                </svg>
+                            </div>
+                            <span class="text-xs text-gray-500 uppercase tracking-wide">المونة (Mortar)</span>
+                        </div>
+                        <div class="text-2xl font-bold text-slate-900">
+                            <span x-text="formattedMortar"></span>
+                        </div>
+                        <div class="text-sm text-gray-600">متر مكعب (m³)</div>
+                    </div>
+
+                    <!-- Cement Card -->
+                    <div class="bg-white rounded-xl shadow-lg p-6">
+                        <div class="flex items-center justify-between mb-3">
+                            <div class="flex items-center space-x-2">
+                                <svg class="w-8 h-8 text-blue-600" fill="currentColor" viewBox="0 0 24 24">
+                                    <circle cx="12" cy="12" r="8" stroke="currentColor" stroke-width="2" fill="none"/>
+                                    <circle cx="12" cy="12" r="4" fill="currentColor" opacity="0.5"/>
+                                    <path d="M12 4v4M12 16v4M4 12h4M16 12h4" stroke="currentColor" stroke-width="2"/>
+                                </svg>
+                            </div>
+                            <span class="text-xs text-gray-500 uppercase tracking-wide">الاسمنت (Cement)</span>
+                        </div>
+                        <div class="text-2xl font-bold text-slate-900">
+                            <span x-text="formattedCement"></span> kg
+                        </div>
+                        <div class="text-sm text-gray-600">
+                            <span x-text="formattedCementBags"></span> أكياس / <span x-text="formattedCementBags"></span> Bags
+                        </div>
+                    </div>
+
+                    <!-- Sand Card -->
+                    <div class="bg-white rounded-xl shadow-lg p-6">
+                        <div class="flex items-center justify-between mb-3">
+                            <div class="flex items-center space-x-2">
+                                <svg class="w-8 h-8 text-blue-600" fill="currentColor" viewBox="0 0 24 24">
+                                    <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5" stroke="currentColor" stroke-width="2" fill="none"/>
+                                </svg>
+                            </div>
+                            <span class="text-xs text-gray-500 uppercase tracking-wide">الرمل (Sand)</span>
+                        </div>
+                        <div class="text-2xl font-bold text-slate-900">
+                            <span x-text="formattedSand"></span> m³
+                        </div>
+                        <div class="text-sm text-gray-600">
+                            Volume
+                        </div>
+                    </div>
+
+                    <!-- Steel Bars Card (shown when reinforcement is enabled) -->
+                    <div x-show="includeRebar" x-transition class="bg-white rounded-xl shadow-lg p-6">
+                        <div class="flex items-center justify-between mb-3">
+                            <div class="flex items-center space-x-2">
+                                <svg class="w-8 h-8 text-gray-600" fill="currentColor" viewBox="0 0 24 24">
+                                    <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/>
+                                    <circle cx="12" cy="12" r="8" stroke="currentColor" stroke-width="2" fill="none"/>
+                                    <path d="M8 12h8M12 8v8" stroke="currentColor" stroke-width="2"/>
+                                </svg>
+                            </div>
+                            <span class="text-xs text-gray-500 uppercase tracking-wide">حديد تسليح (Steel Bars)</span>
+                        </div>
+                        <div class="text-2xl font-bold text-slate-900">
+                            <span x-text="formattedSteelWeight"></span> kg
+                        </div>
+                        <div class="text-sm text-gray-600">
+                            Weight
+                        </div>
+                    </div>
+
+                <!-- Calculation Details -->
+                <div class="bg-white rounded-xl shadow-lg p-6">
+                    <h3 class="text-lg font-semibold text-slate-900 mb-4">تفاصيل الحساب (Calculation Breakdown)</h3>
+                    <div class="space-y-3 text-sm">
+                        <div class="flex justify-between">
+                            <span class="text-gray-600">مساحة الجدار (Wall Area):</span>
+                            <span class="font-medium"><span x-text="wallArea.toFixed(2)"></span> m²</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-gray-600">حجم المونة (Mortar Volume):</span>
+                            <span class="font-medium"><span x-text="formattedMortar"></span> m³</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-gray-600">تكلفة البلوك (Blocks Cost):</span>
+                            <span class="font-medium"><span x-text="formattedBlocksCost"></span> SYP</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-gray-600">تكلفة الاسمنت (Cement Cost):</span>
+                            <span class="font-medium"><span x-text="formattedCementCost"></span> SYP</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-gray-600">تكلفة الرمل (Sand Cost):</span>
+                            <span class="font-medium"><span x-text="formattedSandCost"></span> SYP</span>
+                        </div>
+                        <div x-show="includeRebar" class="flex justify-between">
+                            <span class="text-gray-600">تكلفة الحديد (Steel Cost):</span>
+                            <span class="font-medium"><span x-text="formattedSteelCost"></span> SYP</span>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Project Management Section -->
+            <section x-show="projectWalls.length > 0" class="bg-gray-50 py-8">
+                <div class="container mx-auto px-4">
+                    <h2 class="text-2xl font-bold text-slate-900 mb-6 text-center">
+                        ملخص المشروع (Project Summary)
+                    </h2>
+                    
+                    <!-- Project Grand Total Card -->
+                    <div class="bg-gradient-to-r from-purple-600 to-purple-700 rounded-xl shadow-xl p-6 text-white mb-8">
+                        <h3 class="text-xl font-semibold mb-4">إجمالي المشروع الكلي (Project Grand Total)</h3>
+                        <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                            <div>
+                                <div class="text-2xl font-bold" x-text="projectTotalBlocks"></div>
+                                <div class="text-sm opacity-90">البلوكات (Blocks)</div>
+                            </div>
+                            <div>
+                                <div class="text-2xl font-bold" x-text="projectTotalCementBags"></div>
+                                <div class="text-sm opacity-90">أكياس الاسمنت (Cement Bags)</div>
+                            </div>
+                            <div>
+                                <div class="text-2xl font-bold">$<span x-text="projectTotalCostUSD.toFixed(2)"></span></div>
+                                <div class="text-sm opacity-90">USD</div>
+                            </div>
+                            <div>
+                                <div class="text-2xl font-bold" x-text="projectTotalCostSYP.toLocaleString('ar-SY')"></div>
+                                <div class="text-sm opacity-90">SYP</div>
+                            </div>
+                        </div>
+                        <div x-show="projectTotalSteelWeight > 0" class="mt-4 pt-4 border-t border-white/20">
+                            <div class="text-lg font-medium">
+                                إجمالي وزن الحديد (Total Steel Weight): <span x-text="projectTotalSteelWeight.toFixed(2)"></span> kg
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Advanced Project Table -->
+                    <div class="bg-white rounded-xl shadow-lg p-6 mb-6">
+                        <div class="flex justify-between items-center mb-4">
+                            <h3 class="text-lg font-semibold text-slate-900">ملخص المشروع (Project Table)</h3>
+                            <div class="flex space-x-2">
+                                <button 
+                                    @click="exportToPDF()"
+                                    class="no-print bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors"
+                                >
+                                    <svg class="w-4 h-4 inline mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+                                    </svg>
+                                    تصدير كشف رسمي (Export Official Report)
+                                </button>
+                                <button 
+                                    @click="clearProject()"
+                                    class="no-print text-red-600 hover:text-red-700 text-sm font-medium"
+                                >
+                                    مسح المشروع (Clear Project)
+                                </button>
+                            </div>
+                        </div>
+                        
+                        <div class="overflow-x-auto">
+                            <table class="w-full border-collapse">
+                                <thead>
+                                    <tr class="border-b-2 border-gray-300 bg-gray-50">
+                                        <th class="text-center py-3 px-4 font-bold text-gray-800">#</th>
+                                        <th class="text-right py-3 px-4 font-bold text-gray-800">الاسم (Name)</th>
+                                        <th class="text-right py-3 px-4 font-bold text-gray-800">الأبعاد (Dimensions)</th>
+                                        <th class="text-center py-3 px-4 font-bold text-gray-800">المواد (Materials Breakdown)</th>
+                                        <th class="text-right py-3 px-4 font-bold text-gray-800">التكلفة الإجمالية ($)</th>
+                                        <th class="no-print text-center py-3 px-4 font-bold text-gray-800">الإجراء (Action)</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <template x-for="wall in projectWalls" :key="wall.id">
+                                        <tr class="border-b border-gray-200 hover:bg-blue-50 transition-colors">
+                                            <td class="py-3 px-4 text-center font-medium" x-text="wall.id"></td>
+                                            <td class="py-3 px-4 font-medium">الجدار <span x-text="wall.id"></span></td>
+                                            <td class="py-3 px-4" x-text="`${wall.length}m × ${wall.height}m × ${wall.thickness}cm`"></td>
+                                            <td class="py-3 px-4 text-sm">
+                                                <div class="space-y-1">
+                                                    <div>🧱 <span x-text="wall.blocks"></span></div>
+                                                    <div>🥤 <span x-text="wall.cementBags"></span> bags</div>
+                                                    <div>🏖️ <span x-text="wall.sand.toFixed(3)"></span> m³</div>
+                                                    <div x-show="wall.steelWeight > 0">🔩 <span x-text="wall.steelWeight.toFixed(2)"></span> kg</div>
+                                                </div>
+                                            </td>
+                                            <td class="py-3 px-4 font-bold text-green-600" x-text="`$${wall.costUSD.toFixed(2)}`"></td>
+                                            <td class="no-print py-3 px-4 text-center">
+                                                <button 
+                                                    @click="removeWallFromProject(wall.id)"
+                                                    class="text-red-500 hover:text-red-600 hover:bg-red-50 p-2 rounded transition-colors"
+                                                    title="حذف (Delete)"
+                                                >
+                                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+                                                    </svg>
+                                                </button>
+                                            </td>
+                                        </tr>
+                                    </template>
+                                    
+                                    <!-- Grand Total Row -->
+                                    <tr class="border-t-2 border-gray-400 bg-gradient-to-r from-purple-50 to-purple-100 font-bold">
+                                        <td class="py-4 px-4 text-center text-purple-800" colspan="2">الإجمالي الكلي (Grand Total)</td>
+                                        <td class="py-4 px-4 text-sm text-purple-800">
+                                            <div class="space-y-1">
+                                                <div>🧱 <span x-text="projectTotalBlocks"></span></div>
+                                                <div>🥤 <span x-text="projectTotalCementBags"></span> bags</div>
+                                                <div>🏖️ <span x-text="projectTotalSand.toFixed(3)"></span> m³</div>
+                                                <div x-show="projectTotalSteelWeight > 0">🔩 <span x-text="projectTotalSteelWeight.toFixed(2)"></span> kg</div>
+                                            </div>
+                                        </td>
+                                        <td class="py-4 px-4 text-right text-xl text-purple-800" x-text="`$${projectTotalCostUSD.toFixed(2)}`"></td>
+                                        <td class="no-print py-4 px-4"></td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Cost Distribution Chart -->
+                <div class="bg-white rounded-xl shadow-lg p-6">
+                    <h3 class="text-lg font-semibold text-slate-900 mb-4">توزيع التكاليف (Cost Distribution)</h3>
+                    <h2 class="text-2xl font-bold text-slate-900 mb-6 text-center">
+                        ملخص المشروع (Project Summary)
+                    </h2>
+                    
+                    <!-- Project Grand Total Card -->
+                    <div class="bg-gradient-to-r from-purple-600 to-purple-700 rounded-xl shadow-xl p-6 text-white mb-8">
+                        <h3 class="text-xl font-semibold mb-4">إجمالي المشروع الكلي (Project Grand Total)</h3>
+                        <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                            <div>
+                                <div class="text-2xl font-bold" x-text="projectTotalBlocks"></div>
+                                <div class="text-sm opacity-90">البلوكات (Blocks)</div>
+                            </div>
+                            <div>
+                                <div class="text-2xl font-bold" x-text="projectTotalCementBags"></div>
+                                <div class="text-sm opacity-90">أكياس الاسمنت (Cement Bags)</div>
+                            </div>
+                            <div>
+                                <div class="text-2xl font-bold">$<span x-text="projectTotalCostUSD.toFixed(2)"></span></div>
+                                <div class="text-sm opacity-90">USD</div>
+                            </div>
+                            <div>
+                                <div class="text-2xl font-bold" x-text="projectTotalCostSYP.toLocaleString('ar-SY')"></div>
+                                <div class="text-sm opacity-90">SYP</div>
+                            </div>
+                        </div>
+                        <div x-show="projectTotalSteelWeight > 0" class="mt-4 pt-4 border-t border-white/20">
+                            <div class="text-lg font-medium">
+                                إجمالي وزن الحديد (Total Steel Weight): <span x-text="projectTotalSteelWeight.toFixed(2)"></span> kg
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Advanced Project Table -->
+                    <div class="bg-white rounded-xl shadow-lg p-6 mb-6">
+                        <div class="flex justify-between items-center mb-4">
+                            <h3 class="text-lg font-semibold text-slate-900">ملخص المشروع (Project Table)</h3>
+                            <div class="flex space-x-2">
+                                <button 
+                                    @click="exportToPDF()"
+                                    class="no-print bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors"
+                                >
+                                    <svg class="w-4 h-4 inline mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+                                    </svg>
+                                    تصدير كشف رسمي (Export Official Report)
+                                </button>
+                                <button 
+                                    @click="clearProject()"
+                                    class="no-print text-red-600 hover:text-red-700 text-sm font-medium"
+                                >
+                                    مسح المشروع (Clear Project)
+                                </button>
+                            </div>
+                        </div>
+                        
+                        <div class="overflow-x-auto">
+                            <table class="w-full border-collapse">
+                                <thead>
+                                    <tr class="border-b-2 border-gray-300 bg-gray-50">
+                                        <th class="text-center py-3 px-4 font-bold text-gray-800">#</th>
+                                        <th class="text-right py-3 px-4 font-bold text-gray-800">الاسم (Name)</th>
+                                        <th class="text-right py-3 px-4 font-bold text-gray-800">الأبعاد (Dimensions)</th>
+                                        <th class="text-center py-3 px-4 font-bold text-gray-800">المواد (Materials Breakdown)</th>
+                                        <th class="text-right py-3 px-4 font-bold text-gray-800">التكلفة الإجمالية ($)</th>
+                                        <th class="no-print text-center py-3 px-4 font-bold text-gray-800">الإجراء (Action)</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <template x-for="wall in projectWalls" :key="wall.id">
+                                        <tr class="border-b border-gray-200 hover:bg-blue-50 transition-colors">
+                                            <td class="py-3 px-4 text-center font-medium" x-text="wall.id"></td>
+                                            <td class="py-3 px-4 font-medium">الجدار <span x-text="wall.id"></span></td>
+                                            <td class="py-3 px-4" x-text="`${wall.length}m × ${wall.height}m × ${wall.thickness}cm`"></td>
+                                            <td class="py-3 px-4 text-sm">
+                                                <div class="space-y-1">
+                                                    <div>🧱 <span x-text="wall.blocks"></span></div>
+                                                    <div>🥤 <span x-text="wall.cementBags"></span> bags</div>
+                                                    <div>🏖️ <span x-text="wall.sand.toFixed(3)"></span> m³</div>
+                                                    <div x-show="wall.steelWeight > 0">🔩 <span x-text="wall.steelWeight.toFixed(2)"></span> kg</div>
+                                                </div>
+                                            </td>
+                                            <td class="py-3 px-4 font-bold text-green-600" x-text="`$${wall.costUSD.toFixed(2)}`"></td>
+                                            <td class="no-print py-3 px-4 text-center">
+                                                <button 
+                                                    @click="removeWallFromProject(wall.id)"
+                                                    class="text-red-500 hover:text-red-600 hover:bg-red-50 p-2 rounded transition-colors"
+                                                    title="حذف (Delete)"
+                                                >
+                                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+                                                    </svg>
+                                                </button>
+                                            </td>
+                                        </tr>
+                                    </template>
+                                    
+                                    <!-- Grand Total Row -->
+                                    <tr class="border-t-2 border-gray-400 bg-gradient-to-r from-purple-50 to-purple-100 font-bold">
+                                        <td class="py-4 px-4 text-center text-purple-800" colspan="2">الإجمالي الكلي (Grand Total)</td>
+                                        <td class="py-4 px-4 text-sm text-purple-800">
+                                            <div class="space-y-1">
+                                                <div>🧱 <span x-text="projectTotalBlocks"></span></div>
+                                                <div>🥤 <span x-text="projectTotalCementBags"></span> bags</div>
+                                                <div>🏖️ <span x-text="projectTotalSand.toFixed(3)"></span> m³</div>
+                                                <div x-show="projectTotalSteelWeight > 0">🔩 <span x-text="projectTotalSteelWeight.toFixed(2)"></span> kg</div>
+                                            </div>
+                                        </td>
+                                        <td class="py-4 px-4 text-right text-xl text-purple-800" x-text="`$${projectTotalCostUSD.toFixed(2)}`"></td>
+                                        <td class="no-print py-4 px-4"></td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+    <!-- Footer -->
+    <footer class="bg-slate-900 text-gray-400 py-6 mt-12">
+        <div class="container mx-auto px-4 text-center">
+            <p class="text-sm">
+                جميع الحقوق محفوظة  2026 | بصمة وتطوير 
+                جميع الحقوق محفوظة © 2026 | بصمة وتطوير 
+                <a href="https://wa.me/963936457500" target="_blank" class="inline-flex items-center space-x-1 hover:text-green-400 transition-colors group">
+                    <span>المهندس رأفت الشنور</span>
+                    <svg class="w-4 h-4 group-hover:text-[#25D366] transition-colors" fill="currentColor" viewBox="0 0 24 24">
+                        <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.149-.67.149-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.074-.297-.149-1.255-.462-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.297-.347.446-.521.151-.172.2-.296.3-.495.099-.198.05-.372-.025-.521-.075-.148-.669-1.611-.916-2.206-.242-.579-.487-.501-.669-.51l-.57-.01c-.198 0-.52.074-.792.372s-1.04 1.016-1.04 2.479 1.065 2.876 1.213 3.074c.149.198 2.095 3.2 5.076 4.487.709.306 1.263.489 1.694.626.712.226 1.36.194 1.872.118.571-.085 1.758-.719 2.006-1.413.248-.695.248-1.29.173-1.414-.074-.123-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/>
+                    </svg>
+                </a>
+            </p>
+            <p class="text-xs mt-2 opacity-75">
+                All Rights Reserved © 2026 | Developed by Engineer Ra'af Al-Shanour
+            </p>
+        </div>
+    </footer>
+
+    <script>
+        function buildQuant() {
+            return {
+                // Initialize the app
+                $mounted() {
+                    this.init();
+                    this.watchPrices();
+                },
+                // Input values
+                wallLength: 10,
+                wallHeight: 3,
+                thickness: 20,
+                blockPrice: 25000,
+                cementPrice: 18000,
+                sandPrice: 15000,
+                steelPrice: 120000,
+                exchangeRate: 12500,
+                includeRebar: false,
+                darkMode: false,
+                projectName: 'مشروع جديد',
+                
+                // Project management
+                projectWalls: [],
+                wallCounter: 1,
+                
+                // Chart instance
+                costChart: null,
+
+                // Constants
+                BLOCKS_PER_M2: 12.5,
+                WASTE_FACTOR: 1.05,
+                CEMENT_MIX_KG_PER_M3: 350,
+                MORTAR_RATES: {
+                    20: 0.025,
+                    15: 0.020
+                },
+
+                // Helper function to handle empty inputs
+                safeValue(value) {
+                    return value === '' || value === null || value === undefined ? 0 : parseFloat(value);
+                },
+                
+                // Initialize local storage
+                init() {
+                    this.loadFromLocalStorage();
+                    this.$nextTick(() => {
+                        this.initChart();
+                    });
+                },
+                
+                // Local storage methods
+                saveToLocalStorage() {
+                    localStorage.setItem('buildQuant_prices', JSON.stringify({
+                        blockPrice: this.blockPrice,
+                        cementPrice: this.cementPrice,
+                        sandPrice: this.sandPrice,
+                        steelPrice: this.steelPrice,
+                        exchangeRate: this.exchangeRate,
+                        projectName: this.projectName
+                    }));
+                },
+                
+                loadFromLocalStorage() {
+                    const saved = localStorage.getItem('buildQuant_prices');
+                    if (saved) {
+                        const data = JSON.parse(saved);
+                        this.blockPrice = data.blockPrice || 25000;
+                        this.cementPrice = data.cementPrice || 18000;
+                        this.sandPrice = data.sandPrice || 15000;
+                        this.steelPrice = data.steelPrice || 120000;
+                        this.exchangeRate = data.exchangeRate || 12500;
+                        this.projectName = data.projectName || 'مشروع جديد';
+                    }
+                },
+                
+                // Watch price changes and save to local storage
+                watchPrices() {
+                    this.$watch('blockPrice', () => {
+                        this.saveToLocalStorage();
+                        this.updateChart();
+                    });
+                    this.$watch('cementPrice', () => {
+                        this.saveToLocalStorage();
+                        this.updateChart();
+                    });
+                    this.$watch('sandPrice', () => {
+                        this.saveToLocalStorage();
+                        this.updateChart();
+                    });
+                    this.$watch('steelPrice', () => {
+                        this.saveToLocalStorage();
+                        this.updateChart();
+                    });
+                    this.$watch('exchangeRate', () => this.saveToLocalStorage());
+                    this.$watch('projectName', () => this.saveToLocalStorage());
+                    
+                    // Watch wall parameters and update chart
+                    this.$watch('wallLength', () => this.updateChart());
+                    this.$watch('wallHeight', () => this.updateChart());
+                    this.$watch('thickness', () => this.updateChart());
+                    this.$watch('includeRebar', () => this.updateChart());
+                },
+                
+                // Project management methods
+                addWallToProject() {
+                    const wall = {
+                        id: this.wallCounter++,
+                        length: this.wallLength,
+                        height: this.wallHeight,
+                        thickness: this.thickness,
+                        blocks: this.totalBlocks,
+                        cement: this.cementMass,
+                        cementBags: this.cementBags,
+                        sand: this.sandVolume,
+                        mortar: this.mortarVolume,
+                        steelWeight: this.includeRebar ? this.calculateSteelWeight() : 0,
+                        steelCost: this.includeRebar ? this.steelCostSYP : 0,
+                        costUSD: this.grandTotalUSD,
+                        costSYP: this.grandTotalSYP
+                    };
+                    this.projectWalls.push(wall);
+                    this.updateProjectTotals();
+                    this.updateChart();
+                },
+                
+                removeWallFromProject(wallId) {
+                    this.projectWalls = this.projectWalls.filter(w => w.id !== wallId);
+                    this.updateProjectTotals();
+                    this.updateChart();
+                },
+                
+                clearProject() {
+                    this.projectWalls = [];
+                    this.updateProjectTotals();
+                    this.updateChart();
+                },
+                
+                // Project totals
+                get projectTotalBlocks() {
+                    return this.projectWalls.reduce((sum, wall) => sum + wall.blocks, 0);
+                },
+                
+                get projectTotalCement() {
+                    return this.projectWalls.reduce((sum, wall) => sum + wall.cement, 0);
+                },
+                
+                get projectTotalCementBags() {
+                    return this.projectWalls.reduce((sum, wall) => sum + wall.cementBags, 0);
+                },
+                
+                get projectTotalSand() {
+                    return this.projectWalls.reduce((sum, wall) => sum + wall.sand, 0);
+                },
+                
+                get projectTotalSteelWeight() {
+                    return this.projectWalls.reduce((sum, wall) => sum + wall.steelWeight, 0);
+                },
+                
+                get projectTotalSteelCost() {
+                    return this.projectWalls.reduce((sum, wall) => sum + wall.steelCost, 0);
+                },
+                
+                get projectTotalCostUSD() {
+                    return this.projectWalls.reduce((sum, wall) => sum + wall.costUSD, 0);
+                },
+                
+                get projectTotalCostSYP() {
+                    return this.projectWalls.reduce((sum, wall) => sum + wall.costSYP, 0);
+                },
+                
+                updateProjectTotals() {
+                    // This will trigger reactive updates
+                    this.projectWalls = [...this.projectWalls];
+                },
+                
+                // Steel calculations (2.5kg per m² standard for Syrian tie-columns/ribs)
+                calculateSteelWeight() {
+                    const area = this.wallArea;
+                    const weight = area * 2.5; // 2.5kg per m²
+                    return weight;
+                },
+                
+                get steelCostSYP() {
+                    if (!this.includeRebar) return 0;
+                    const weight = this.calculateSteelWeight();
+                    const price = this.safeValue(this.steelPrice);
+                    return weight * price;
+                },
+                
+                get formattedSteelWeight() {
+                    return this.calculateSteelWeight().toFixed(2);
+                },
+                
+                // Chart methods
+                initChart() {
+                    const ctx = document.getElementById('costChart');
+                    if (ctx) {
+                        this.costChart = new Chart(ctx, {
+                            type: 'pie',
+                            data: {
+                                labels: ['البلوك (Blocks)', 'الاسمنت (Cement)', 'الرمل (Sand)', 'حديد تسليح (Steel)'],
+                                datasets: [{
+                                    data: [this.blocksCostSYP, this.cementCostSYP, this.sandCostSYP, this.steelCostSYP],
+                                    backgroundColor: ['#0056D6', '#FFB400', '#10B981', '#6B7280'],
+                                    borderWidth: 2,
+                                    borderColor: '#fff'
+                                }]
+                            },
+                            options: {
+                                responsive: true,
+                                maintainAspectRatio: false,
+                                plugins: {
+                                    legend: {
+                                        position: 'bottom',
+                                        labels: {
+                                            font: {
+                                                size: 12
+                                            }
+                                        }
+                                    },
+                                    tooltip: {
+                                        callbacks: {
+                                            label: function(context) {
+                                                const label = context.label || '';
+                                                const value = context.parsed || 0;
+                                                const total = context.dataset.data.reduce((a, b) => a + b, 0);
+                                                const percentage = ((value / total) * 100).toFixed(1);
+                                                return `${label}: ${percentage}%`;
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        });
+                    }
+                },
+                
+                updateChart() {
+                    if (this.costChart) {
+                        this.costChart.data.datasets[0].data = [
+                            this.blocksCostSYP,
+                            this.cementCostSYP,
+                            this.sandCostSYP,
+                            this.steelCostSYP
+                        ];
+                        this.costChart.update();
+                    }
+                },
+
+                // Computed properties with Syrian Arab Building Code formulas
+                get wallArea() {
+                    const length = this.safeValue(this.wallLength);
+                    const height = this.safeValue(this.wallHeight);
+                    return length * height;
+                },
+
+                get totalBlocks() {
+                    // Area * Blocks per m² * Waste Factor, rounded UP
+                    const area = this.wallArea;
+                    const blocksNeeded = area * this.BLOCKS_PER_M2 * this.WASTE_FACTOR;
+                    return Math.ceil(blocksNeeded);
+                },
+
+                get mortarVolume() {
+                    // Area * Mortar Rate based on thickness
+                    const area = this.wallArea;
+                    const mortarRate = this.MORTAR_RATES[this.thickness] || 0.025;
+                    return area * mortarRate;
+                },
+
+                get cementMass() {
+                    // Mortar Volume * Cement Mix (350kg per m³)
+                    return this.mortarVolume * this.CEMENT_MIX_KG_PER_M3;
+                },
+
+                get cementBags() {
+                    // Cement Mass / 50kg per bag, always rounded UP
+                    const mass = this.cementMass;
+                    return Math.ceil(mass / 50);
+                },
+
+                get sandVolume() {
+                    // Sand Volume equals Mortar Volume (1:1 ratio)
+                    return this.mortarVolume;
+                },
+
+                // Cost calculations in SYP
+                get blocksCostSYP() {
+                    const blocks = this.totalBlocks;
+                    const price = this.safeValue(this.blockPrice);
+                    return blocks * price;
+                },
+
+                get cementCostSYP() {
+                    const bags = this.cementBags;
+                    const price = this.safeValue(this.cementPrice);
+                    return bags * price;
+                },
+
+                get sandCostSYP() {
+                    const volume = this.sandVolume;
+                    const price = this.safeValue(this.sandPrice);
+                    return volume * price;
+                },
+
+                get grandTotalSYP() {
+                    return this.blocksCostSYP + this.cementCostSYP + this.sandCostSYP + this.steelCostSYP;
+                },
+
+                // USD calculations with safety checks
+                get grandTotalUSD() {
+                    const rate = this.safeValue(this.exchangeRate);
+                    if (rate === 0 || rate === '' || isNaN(rate)) return 0;
+                    return this.grandTotalSYP / rate;
+                },
+
+                // Formatted display values
+                get formattedBlocks() {
+                    return this.totalBlocks;
+                },
+
+                get formattedMortar() {
+                    return this.mortarVolume.toFixed(3);
+                },
+
+                get formattedCement() {
+                    return Math.round(this.cementMass);
+                },
+
+                get formattedCementBags() {
+                    return this.cementBags;
+                },
+
+                get formattedSand() {
+                    return this.sandVolume.toFixed(3);
+                },
+
+                get formattedBlocksCost() {
+                    return this.blocksCostSYP.toLocaleString('ar-SY');
+                },
+
+                get formattedCementCost() {
+                    return this.cementCostSYP.toLocaleString('ar-SY');
+                },
+
+                get formattedSandCost() {
+                    return this.sandCostSYP.toLocaleString('ar-SY');
+                },
+                
+                get formattedSteelCost() {
+                    return this.steelCostSYP.toLocaleString('ar-SY');
+                },
+
+                get formattedGrandTotalUSD() {
+                    return this.grandTotalUSD.toFixed(2);
+                },
+
+                get formattedGrandTotalSYP() {
+                    return this.grandTotalSYP.toLocaleString('ar-SY', {
+                        minimumFractionDigits: 0,
+                        maximumFractionDigits: 0
+                    });
+                },
+
+                // PDF export functionality
+                exportToPDF() {
+                    const element = document.createElement('div');
+                    element.innerHTML = this.generatePDFContent();
+                    
+                    const opt = {
+                        margin: 10,
+                        filename: `${this.projectName.replace(/\s+/g, '_')}_Report.pdf`,
+                        image: { type: 'jpeg', quality: 0.98 },
+                        html2canvas: { scale: 2 },
+                        jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+                    };
+                    
+                    html2pdf().from(element).set(opt).save();
+                },
+                
+                generatePDFContent() {
+                    const date = new Date().toLocaleDateString('ar-SY');
+                    return `
+                        <div dir="rtl" style="font-family: Arial, sans-serif; padding: 20px; line-height: 1.6;">
+                            <!-- Header -->
+                            <div style="text-align: center; margin-bottom: 30px; border-bottom: 3px solid #0056D6; padding-bottom: 20px;">
+                                <h1 style="font-size: 28px; font-weight: bold; color: #0056D6; margin-bottom: 10px;">Project Estimation Report</h1>
+                                <h2 style="font-size: 18px; color: #666; margin-bottom: 5px;">كشف تقدير مشروع</h2>
+                                <p style="font-size: 14px; color: #666; margin-bottom: 5px;">Project Name: ${this.projectName}</p>
+                                <p style="font-size: 14px; color: #666;">التاريخ: ${date}</p>
+                                <p style="font-size: 14px; color: #666;">Exchange Rate: ${this.exchangeRate} SYP/USD</p>
+                            </div>
+                            
+                            <!-- Project Table -->
+                            <div style="margin: 20px 0;">
+                                <h3 style="font-size: 20px; font-weight: bold; color: #333; margin-bottom: 15px; border-bottom: 2px solid #0056D6; padding-bottom: 8px;">Project Summary Table</h3>
+                                <table style="width: 100%; border-collapse: collapse; margin: 10px 0;">
+                                    <thead>
+                                        <tr style="background-color: #0056D6; color: white;">
+                                            <th style="border: 1px solid #ddd; padding: 12px 8px; text-align: center;">#</th>
+                                            <th style="border: 1px solid #ddd; padding: 12px 8px; text-align: right;">Wall Name</th>
+                                            <th style="border: 1px solid #ddd; padding: 12px 8px; text-align: right;">Dimensions</th>
+                                            <th style="border: 1px solid #ddd; padding: 12px 8px; text-align: center;">Materials</th>
+                                            <th style="border: 1px solid #ddd; padding: 12px 8px; text-align: right;">Total Cost ($)</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>`;
+                    
+                    this.projectWalls.forEach(wall => {
+                        const materials = [];
+                        materials.push(`Blocks: ${wall.blocks}`);
+                        materials.push(`Cement: ${wall.cementBags} bags`);
+                        materials.push(`Sand: ${wall.sand.toFixed(3)} m³`);
+                        if (wall.steelWeight > 0) {
+                            materials.push(`Steel: ${wall.steelWeight.toFixed(2)} kg`);
+                        }
+                        
+                        content += `
+                                        <tr style="border: 1px solid #ddd;">
+                                            <td style="border: 1px solid #ddd; padding: 10px 8px; text-align: center; font-weight: bold;">${wall.id}</td>
+                                            <td style="border: 1px solid #ddd; padding: 10px 8px; text-align: right;">Wall ${wall.id}</td>
+                                            <td style="border: 1px solid #ddd; padding: 10px 8px; text-align: right;">${wall.length}m × ${wall.height}m × ${wall.thickness}cm</td>
+                                            <td style="border: 1px solid #ddd; padding: 10px 8px; text-align: right; font-size: 12px;">${materials.join('<br>')}</td>
+                                            <td style="border: 1px solid #ddd; padding: 10px 8px; text-align: right; font-weight: bold; color: #0056D6;">$${wall.costUSD.toFixed(2)}</td>
+                                        </tr>`;
+                    });
+                    
+                    content += `
+                                        <!-- Grand Total Row -->
+                                        <tr style="background-color: #f0f4f8; font-weight: bold; border: 2px solid #0056D6;">
+                                            <td style="border: 1px solid #ddd; padding: 12px 8px; text-align: center;" colspan="2">Grand Total</td>
+                                            <td style="border: 1px solid #ddd; padding: 12px 8px; text-align: right;">-</td>
+                                            <td style="border: 1px solid #ddd; padding: 12px 8px; text-align: right; font-size: 12px;">
+                                                Blocks: ${this.projectTotalBlocks}<br>
+                                                Cement: ${this.projectTotalCementBags} bags<br>
+                                                Sand: ${this.projectTotalSand.toFixed(3)} m³${this.projectTotalSteelWeight > 0 ? `<br>Steel: ${this.projectTotalSteelWeight.toFixed(2)} kg` : ''}
+                                            </td>
+                                            <td style="border: 1px solid #ddd; padding: 12px 8px; text-align: right; color: #0056D6; font-size: 16px;">$${this.projectTotalCostUSD.toFixed(2)}</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                            
+                            <!-- Signature -->
+                            <div style="margin-top: 60px; text-align: center; font-style: italic; border-top: 1px solid #ccc; padding-top: 20px;">
+                                <p style="font-size: 16px; color: #333; margin-bottom: 10px;">هذا الكشف تابع للمهندس أحمد منصور الشنور</p>
+                                <p style="font-size: 14px; color: #666;">This report is prepared by Engineer Ahmed Mansour Al-Shanour</p>
+                            </div>
+                            
+                            <!-- Footer -->
+                            <div style="margin-top: 30px; text-align: center; font-size: 12px; color: #666; border-top: 1px solid #ccc; padding-top: 15px;">
+                                <p>BuildQuant - Syrian Arab Building Code Calculator</p>
+                                <p>جميع الحقوق محفوظة © 2026</p>
+                            </div>
+                        </div>
+                    `;
+                },
+                
+                // WhatsApp share functionality
+                shareToWhatsApp() {
+                    let summary = `*BuildQuant - Syrian Arab Building Code Calculator*\n\n`;
+                    
+                    if (this.projectWalls.length > 0) {
+                        // Project summary
+                        summary += `🏗️ *PROJECT GRAND TOTAL*\n\n` +
+                            `� *Project Summary*\n` +
+                            `Total Walls: ${this.projectWalls.length}\n` +
+                            `Total Blocks: ${this.projectTotalBlocks} units\n` +
+                            `Total Cement: ${this.projectTotalCementBags} bags\n` +
+                            `Total Sand: ${this.projectTotalSand.toFixed(3)} m³\n`;
+                            
+                        if (this.projectTotalSteelWeight > 0) {
+                            summary += `Total Steel: ${this.projectTotalSteelWeight.toFixed(2)} kg\n`;
+                        }
+                            
+                        summary += `\n💰 *Project Total Cost*\n` +
+                            `USD: $${this.projectTotalCostUSD.toFixed(2)}\n` +
+                            `SYP: ${this.projectTotalCostSYP.toLocaleString('ar-SY')} SYP\n\n` +
+                            `📝 *Wall Details*\n`;
+                            
+                        this.projectWalls.forEach((wall, index) => {
+                            summary += `\nWall #${wall.id}: ${wall.length}m × ${wall.height}m × ${wall.thickness}cm\n` +
+                                `  Blocks: ${wall.blocks} | Cement: ${wall.cementBags} bags | Sand: ${wall.sand.toFixed(3)} m³\n` +
+                                `  Cost: $${wall.costUSD.toFixed(2)}`;
+                                
+                            if (wall.steelWeight > 0) {
+                                summary += ` | Steel: ${wall.steelWeight.toFixed(2)} kg`;
+                            }
+                        });
+                    } else {
+                        // Single wall summary
+                        summary += `📐 *Current Wall Dimensions*\n` +
+                            `طول الجدار (Wall Length): ${this.wallLength} m\n` +
+                            `ارتفاع الجدار (Wall Height): ${this.wallHeight} m\n` +
+                            `السماكة (Thickness): ${this.thickness} cm\n\n` +
+                            `🧱 *Material Quantities*\n` +
+                            `البلوكات (Blocks): ${this.formattedBlocks} units\n` +
+                            `المونة (Mortar): ${this.formattedMortar} m³\n` +
+                            `الاسمنت (Cement): ${this.formattedCement} kg (${this.formattedCementBags} أكياس / ${this.formattedCementBags} Bags)\n` +
+                            `الرمل (Sand): ${this.formattedSand} m³\n`;
+                            
+                        if (this.includeRebar) {
+                            summary += `حديد التسليح (Steel): ${this.formattedSteelWeight} kg\n`;
+                        }
+                            
+                        summary += `\n💰 *Current Wall Cost*\n` +
+                            `USD: $${this.formattedGrandTotalUSD}\n` +
+                            `SYP: ${this.formattedGrandTotalSYP} SYP`;
+                    }
+                    
+                    summary += `\n\n🏗️ Calculated according to Syrian Arab Building Code\n\n` +
+                        `هذا الكشف تابع للمهندس أحمد منصور الشنور`;
+                    
+                    const whatsappUrl = `https://wa.me/?text=${encodeURIComponent(summary)}`;
+                    window.open(whatsappUrl, '_blank');
+                },
+            }
+        }
+    </script>
+</body>
+</html>
