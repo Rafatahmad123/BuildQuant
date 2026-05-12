@@ -123,6 +123,63 @@
                 bottom: 0;
                 z-index: 50;
             }
+            
+            /* Global container adjustments */
+            .container {
+                padding: 10px;
+                width: 100%;
+            }
+            
+            /* Grid to stack on mobile */
+            .grid-cols-2, .grid-cols-4, .grid-cols-3 {
+                grid-template-columns: 1fr;
+            }
+            
+            .md\:grid-cols-2, .md\:grid-cols-4 {
+                grid-template-columns: 1fr;
+            }
+            
+            /* Flex to column on mobile */
+            .lg\:grid-cols-2 {
+                flex-direction: column;
+            }
+            
+            /* Cards full width on mobile */
+            .bg-white, .bg-gradient-to-r {
+                width: 100%;
+                margin: 0 0 1rem 0;
+            }
+            
+            /* Tables horizontal scroll */
+            .overflow-x-auto {
+                overflow-x: auto;
+                -webkit-overflow-scrolling: touch;
+            }
+            
+            /* Font size adjustments */
+            .text-2xl { font-size: 1.5rem; }
+            .text-xl { font-size: 1.25rem; }
+            .text-lg { font-size: 1.125rem; }
+            .text-base { font-size: 1rem; }
+            .text-sm { font-size: 0.875rem; }
+            .text-xs { font-size: 0.75rem; }
+            
+            /* Buttons full width on mobile */
+            .bg-green-500, .bg-red-600, .bg-blue-600 {
+                width: 100%;
+                min-height: 48px;
+                padding: 12px 16px;
+            }
+            
+            /* Table adjustments */
+            table {
+                font-size: 0.875rem;
+            }
+            
+            th, td {
+                padding: 8px 4px;
+                font-size: 0.75rem;
+            }
         }
     </style>
 </head>
@@ -188,7 +245,7 @@
 
     <!-- Main Content -->
     <main class="container mx-auto px-4 py-8">
-        <div class="grid lg:grid-cols-2 gap-8">
+        <div class="grid lg:grid-cols-2 gap-8 md:gap-6">
             <!-- Left Column - Inputs -->
             <div class="space-y-6">
                 <div class="bg-white rounded-xl shadow-lg p-6">
@@ -759,7 +816,6 @@
     <footer class="bg-slate-900 text-gray-400 py-6 mt-12">
         <div class="container mx-auto px-4 text-center">
             <p class="text-sm">
-                جميع الحقوق محفوظة  2026 | بصمة وتطوير 
                 جميع الحقوق محفوظة © 2026 | بصمة وتطوير 
                 <a href="https://wa.me/963936457500" target="_blank" class="inline-flex items-center space-x-1 hover:text-green-400 transition-colors group">
                     <span>المهندس رأفت الشنور</span>
@@ -769,7 +825,7 @@
                 </a>
             </p>
             <p class="text-xs mt-2 opacity-75">
-                All Rights Reserved © 2026 | Developed by Engineer Ra'af Al-Shanour
+                All Rights Reserved 2026 | Developed by Engineer Ra'af Al-Shanour
             </p>
         </div>
     </footer>
